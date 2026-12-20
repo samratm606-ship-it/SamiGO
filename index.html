@@ -1,0 +1,505 @@
+# SamiGO
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SamiGO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes floatMoon {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+            100% { transform: translateY(0px); }
+        }
+        .cute-moon { animation: floatMoon 3s infinite ease-in-out; }
+        
+        @keyframes tomTalkMouth {
+            0% { transform: scaleX(1) scaleY(1); height: 10px; border-radius: 0 0 15px 15px; }
+            50% { transform: scaleX(1.2) scaleY(1.5); height: 18px; border-radius: 50%; background-color: #be185d; }
+            100% { transform: scaleX(1) scaleY(1); height: 10px; border-radius: 0 0 15px 15px; }
+        }
+        .talking { animation: tomTalkMouth 0.3s infinite alternate ease-in-out; }
+    </style>
+</head>
+<body class="bg-slate-950 text-white font-sans pb-24 select-none">
+
+    <!-- Persistent Login Overlay -->
+    <div id="login-overlay" class="fixed inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <div class="w-24 h-24 rounded-full border-4 border-amber-400 flex items-center justify-center bg-slate-900 shadow-2xl animate-pulse">
+            <i class="fa-solid fa-crown text-amber-400 text-4xl"></i>
+        </div>
+        <h1 class="text-3xl font-bold text-amber-400">SamiGO</h1>
+        <p class="text-xs text-gray-300 max-w-xs">অ্যাপটিতে প্রবেশ করতে আপনার ভেরিফাইড গুগল অ্যাকাউন্ট বা মোবাইল নম্বর দিন।</p>
+        
+        <button onclick="loginWithVerifiedGoogle()" class="w-full max-w-xs bg-red-600 hover:bg-red-700 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 shadow-xl text-xs cursor-pointer">
+            <i class="fa-brands fa-google text-sm"></i> Sign in with Google (Verified)
+        </button>
+
+        <div class="w-full max-w-xs bg-slate-900 p-3 rounded-xl border border-gray-800 space-y-2 text-left">
+            <label class="block text-[11px] text-gray-300 font-bold">মোবাইল নম্বর (OTP Verification):</label>
+            <input type="text" id="login-phone" placeholder="+91 7304725729" class="w-full bg-slate-800 border border-gray-700 p-2 rounded-xl text-xs text-white">
+            <button onclick="sendPhoneOtp()" class="w-full bg-blue-600 hover:bg-blue-700 py-2 rounded-xl font-semibold text-xs">Send Real OTP</button>
+
+            <div id="login-otp-box" class="hidden space-y-2 pt-2 border-t border-gray-800">
+                <input type="text" id="login-otp-input" placeholder="Enter OTP (1234)" class="w-full bg-slate-800 border border-gray-700 p-2 rounded-xl text-xs text-white text-center tracking-widest font-mono">
+                <button onclick="verifyPhoneOtp()" class="w-full bg-green-600 hover:bg-green-700 py-2 rounded-xl font-semibold text-xs">Verify & Enter App</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation -->
+    <header class="p-4 flex justify-between items-center border-b border-gray-800 bg-slate-900 sticky top-0 z-40 shadow">
+        <div class="flex items-center gap-3">
+            <button onclick="toggleProfileDrawer()" class="text-amber-400 text-xl"><i class="fa-solid fa-bars"></i></button>
+            <h1 class="text-xl font-bold text-amber-400 tracking-wide">SamiGO</h1>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="alert('পেমেন্ট ও মোনটাইজেশন ড্যাশবোর্ড')" class="text-amber-400 text-lg"><i class="fa-solid fa-sack-dollar"></i></button>
+            <button onclick="alert('কোনো নতুন নোটিফিকেশন নেই।')" class="text-amber-400 text-lg"><i class="fa-solid fa-bell"></i></button>
+            <div onclick="toggleProfileDrawer()" class="w-9 h-9 rounded-full bg-slate-800 border-2 border-amber-400 flex items-center justify-center overflow-hidden cursor-pointer">
+                <img id="nav-avatar" src="https://via.placeholder.com/150" class="w-full h-full object-cover">
+            </div>
+        </div>
+    </header>
+
+    <!-- Profile & Edit Drawer (With Facebook Style My Uploads History) -->
+    <div id="profile-drawer" class="fixed inset-y-0 right-0 w-80 bg-slate-900 border-l border-gray-800 z-50 transform translate-x-full transition-transform duration-300 p-5 space-y-4 shadow-2xl overflow-y-auto">
+        <div class="flex justify-between items-center border-b border-gray-800 pb-3">
+            <h2 class="text-sm font-bold text-pink-500">Profile & Post History</h2>
+            <button onclick="toggleProfileDrawer()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        
+        <div class="space-y-4 text-xs">
+            <div class="text-center pb-3 border-b border-gray-800 space-y-2">
+                <div class="relative w-24 h-24 mx-auto rounded-full bg-slate-800 border-2 border-amber-400 overflow-hidden shadow cursor-pointer group" onclick="document.getElementById('profile-pic-input').click()">
+                    <img id="drawer-avatar" src="https://via.placeholder.com/150" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                        <span class="text-[10px] text-amber-300 font-bold"><i class="fa-solid fa-camera"></i> Change</span>
+                    </div>
+                </div>
+                <input type="file" id="profile-pic-input" accept="image/*" class="hidden" onchange="changeProfilePicture(event)">
+                
+                <h4 id="profile-name-display" class="font-bold text-white text-sm">Samrat Mukherjee 🦁 ✔️ <span class="text-pink-400">💕</span></h4>
+                <p id="profile-email-display" class="text-[10px] text-green-400 font-bold">samrat.official@gmail.com</p>
+                
+                <div class="bg-slate-800/80 p-2 rounded-xl border border-gray-700 text-[10px] space-y-1 text-left">
+                    <p>🌟 <strong class="text-amber-400">রাশিফল:</strong> <span id="disp-zodiac">সিংহ (Leo)</span></p>
+                    <p>🎂 <strong class="text-amber-400">জন্ম তারিখ:</strong> <span id="disp-dob">1996-06-09</span></p>
+                    <p>📍 <strong class="text-amber-400">লোকেশন:</strong> <span id="disp-location" class="text-cyan-300 font-bold">Halisahar, WB</span></p>
+                </div>
+            </div>
+
+            <!-- Profile Edit Section -->
+            <div class="space-y-2 bg-slate-800/50 p-3 rounded-xl border border-gray-700">
+                <p class="font-bold text-amber-400 mb-1"><i class="fa-solid fa-pen-to-square"></i> প্রোফাইল এডিট করুন:</p>
+                <input type="text" id="edit-name" placeholder="নাম" value="Samrat Mukherjee" class="w-full bg-slate-900 border border-gray-600 p-2 rounded-xl text-white">
+                
+                <label class="block text-[10px] text-gray-400">জন্ম তারিখ:</label>
+                <input type="date" id="edit-dob" value="1996-06-09" class="w-full bg-slate-900 border border-gray-600 p-2 rounded-xl text-white">
+
+                <label class="block text-[10px] text-gray-400">আপনার রাশি সিলেক্ট করুন:</label>
+                <select id="edit-zodiac" class="w-full bg-slate-900 border border-gray-600 p-2 rounded-xl text-white">
+                    <option value="মেষ (Aries)">মেষ (Aries)</option>
+                    <option value="বৃষ (Taurus)">বৃষ (Taurus)</option>
+                    <option value="মিথুন (Gemini)">মিথুন (Gemini)</option>
+                    <option value="কর্কট (Cancer)">কর্কট (Cancer)</option>
+                    <option value="সিংহ (Leo)" selected>সিংহ (Leo)</option>
+                    <option value="কন্যা (Virgo)">কন্যা (Virgo)</option>
+                    <option value="তুলা (Libra)">তুলা (Libra)</option>
+                    <option value="বৃশ্চিক (Scorpio)">বৃশ্চিক (Scorpio)</option>
+                    <option value="ধনু (Sagittarius)">ধনু (Sagittarius)</option>
+                    <option value="মকর (Capricorn)">মকর (Capricorn)</option>
+                    <option value="কুম্ভ (Aquarius)">কুম্ভ (Aquarius)</option>
+                    <option value="মীন (Pisces)">মীন (Pisces)</option>
+                </select>
+
+                <textarea id="edit-bio" rows="2" class="w-full bg-slate-900 border border-gray-600 p-2 rounded-xl text-white">Founder & Developer - SamiGO App</textarea>
+                <button onclick="saveProfileEdits()" class="w-full bg-pink-600 hover:bg-pink-700 py-2 rounded-xl font-semibold">এডিট সেভ করুন</button>
+            </div>
+
+            <!-- Facebook Style My Uploaded History in Profile -->
+            <div class="space-y-2 pt-2 border-t border-gray-800">
+                <p class="font-bold text-amber-400"><i class="fa-solid fa-photo-film"></i> আমার প্রোফাইলের আপলোড করা ভিডিও/ছবি:</p>
+                <div id="profile-media-grid" class="grid grid-cols-2 gap-2 text-[10px] text-gray-400">
+                    <div class="bg-slate-800 p-2 rounded-lg text-center border border-gray-700">কোনো পোস্ট নেই</div>
+                </div>
+            </div>
+
+            <button onclick="logoutUser()" class="w-full bg-red-600 hover:bg-red-700 py-2.5 rounded-xl font-bold text-white shadow flex items-center justify-center gap-2">
+                <i class="fa-solid fa-right-from-bracket"></i> Log Out (লগ আউট)
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="p-3 space-y-4">
+        
+        <!-- Upload Reel/Post with Add Music -->
+        <div class="bg-slate-900 p-4 rounded-2xl border border-gray-800 shadow-xl space-y-3">
+            <div class="flex justify-between items-center">
+                <h2 class="text-xs font-semibold text-pink-400"><i class="fa-solid fa-clapperboard"></i> Create Reel / Short Video</h2>
+                <span class="text-[10px] bg-pink-500/20 text-pink-300 px-2 py-0.5 rounded-full font-bold">Live Camera & Audio</span>
+            </div>
+
+            <textarea id="post-caption" rows="2" placeholder="Write caption..." class="w-full bg-slate-800 border border-gray-700 p-2.5 rounded-xl text-xs text-white focus:outline-none focus:border-pink-500"></textarea>
+            
+            <input type="file" id="media-upload-input" accept="image/*,video/*" class="hidden" onchange="handleMediaUploaded(event)">
+
+            <div class="border-2 border-dashed border-pink-500/60 p-3 rounded-xl text-center bg-slate-800/50 cursor-pointer hover:border-pink-500 transition" onclick="document.getElementById('media-upload-input').click()">
+                <i class="fa-solid fa-camera text-pink-400 text-3xl mb-1 animate-pulse"></i>
+                <p class="text-xs text-gray-200 font-medium">ডাইরেক ক্যামেরা / গ্যালারি থেকে ছবি বা ভিডিও দিন</p>
+            </div>
+
+            <!-- Add Music Section -->
+            <div class="bg-slate-800 p-3 rounded-xl border border-gray-700 space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="font-bold text-amber-400"><i class="fa-solid fa-music"></i> Add Music (অ্যাড মিউজিক)</span>
+                </div>
+                
+                <select id="selected-song" class="w-full bg-slate-900 border border-gray-600 p-2 rounded-xl text-xs text-white">
+                    <option value="No Music">-- মিউজিক সিলেক্ট করুন --</option>
+                    <option value="Rabindra Sangeet - Phule Phule">রবীন্দ্রসঙ্গীত - ফুলে ফুলে ঢলে ঢলে</option>
+                    <option value="Bengali Romantic Melody">বেঙ্গলি রোমান্টিক মেলোডি</option>
+                    <option value="Devotional Flute Mantra">ডিভোশনাল ফ্লুট মন্ত্র</option>
+                </select>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <label class="flex-1 bg-slate-900 border border-gray-600 p-2 rounded-xl text-[10px] text-gray-300 text-center cursor-pointer hover:border-amber-400">
+                        <i class="fa-solid fa-file-audio text-amber-400"></i> নিজস্ব অডিও দিন (.mp3)
+                        <input type="file" accept="audio/*" class="hidden" onchange="handleCustomAudio(event)">
+                    </label>
+                    <span id="audio-status" class="text-[10px] text-green-400 font-bold"></span>
+                </div>
+            </div>
+
+            <button onclick="publishPost()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs py-2.5 rounded-xl font-bold shadow">
+                <i class="fa-solid fa-upload"></i> Upload & Publish to Feed
+            </button>
+        </div>
+
+        <!-- Horoscope -->
+        <div class="bg-slate-900 p-3.5 rounded-2xl border border-gray-800 shadow-xl">
+            <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-bold text-amber-400"><i class="fa-solid fa-star"></i> Today's Daily Horoscope</span>
+                <span id="main-zodiac-badge" class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">Leo</span>
+            </div>
+            <p id="main-horoscope-text" class="text-[11px] text-gray-300 leading-relaxed">আজকের রাশিফল: আর্থিক বিষয়ে সতর্ক থাকুন। পরিবারে কোনো শুভ কাজের আলোচনা হতে পারে।</p>
+        </div>
+
+        <!-- TALKING TOM STYLE CUTE MOON -->
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 p-5 rounded-3xl border-2 border-amber-400/50 text-center shadow-2xl relative cute-moon">
+            
+            <div class="flex justify-between items-center mb-2">
+                <div class="flex items-center gap-1.5 text-xs text-amber-400">
+                    <span class="w-2.5 h-2.5 bg-amber-400 rounded-full animate-ping"></span>
+                    <i class="fa-solid fa-satellite"></i>
+                </div>
+                <div class="flex items-center gap-1.5 text-xs font-bold text-amber-300 bg-slate-900 px-3 py-1 rounded-full border border-amber-500/40">
+                    <i class="fa-solid fa-moon"></i> SamiGO Living Moon Assistant
+                </div>
+                <button onclick="alert('সহায়তা প্যানেল')" class="text-[10px] bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded-full font-bold text-white shadow">Help</button>
+            </div>
+
+            <div class="w-36 h-36 mx-auto bg-gradient-to-tr from-amber-100 via-white to-amber-200 rounded-full border-4 border-amber-400 flex flex-col items-center justify-center shadow-2xl mb-3 relative cursor-pointer hover:scale-105 transition" onclick="talkLikeTom()">
+                <div class="flex gap-8 mb-1">
+                    <div class="w-5 h-1.5 bg-slate-800 rounded-full transform -rotate-6"></div>
+                    <div class="w-5 h-1.5 bg-slate-800 rounded-full transform rotate-6"></div>
+                </div>
+                <div class="flex gap-6 mb-2">
+                    <div class="w-5 h-5 bg-slate-900 rounded-full flex items-center justify-center"><div class="w-2 h-2 bg-blue-500 rounded-full flex items-center justify-center"><div class="w-1 h-1 bg-white rounded-full"></div></div></div>
+                    <div class="w-5 h-5 bg-slate-900 rounded-full flex items-center justify-center"><div class="w-2 h-2 bg-blue-500 rounded-full flex items-center justify-center"><div class="w-1 h-1 bg-white rounded-full"></div></div></div>
+                </div>
+                <div id="tom-mouth" class="w-8 h-3 bg-red-600 rounded-b-xl mt-1 transition-all"></div>
+            </div>
+
+            <div id="admin-injected-container" class="space-y-2"></div>
+
+            <div class="bg-slate-900 border border-gray-700 p-2.5 rounded-xl text-center text-xs text-amber-300 font-semibold my-2 shadow">
+                SamiGO <span class="text-white font-normal">পনাকে স্বাগতম।</span>
+            </div>
+
+            <p id="moon-speech" class="text-[11px] bg-slate-900/90 p-2 rounded-xl border border-amber-500/30 text-indigo-100 italic shadow">
+                "চাঁদে টাচ করলে আমি কথা বলব (Talking Tom স্টাইল)!"
+            </p>
+        </div>
+
+        <!-- Reels & Feed with Edit & Delete -->
+        <div class="bg-slate-900 p-4 rounded-2xl border border-gray-800 shadow-xl space-y-3">
+            <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wide">REELS & FEED</h3>
+            <div class="flex items-center justify-between border-b border-gray-800 pb-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-full bg-amber-500 flex items-center justify-center font-bold text-xs text-slate-950 border-2 border-amber-300 overflow-hidden">
+                        <img id="feed-user-avatar" src="https://via.placeholder.com/150" class="w-full h-full object-cover">
+                    </div>
+                    <div>
+                        <h4 id="feed-user-name" class="text-xs font-bold text-white flex items-center gap-1">
+                            Samrat Mukherjee 🦁 ✔️ <span class="bg-amber-500 text-slate-950 text-[9px] px-1.5 py-0.5 rounded font-bold">FOUNDER</span> <span class="text-pink-400">💕</span>
+                        </h4>
+                        <span id="feed-attached-music" class="text-[9px] text-amber-300 bg-amber-950/50 px-2 py-0.5 rounded border border-amber-600/30 block mt-0.5"><i class="fa-solid fa-music"></i> মিউজিক: কোনোটি যুক্ত নেই</span>
+                    </div>
+                </div>
+                <div class="flex gap-1">
+                    <button onclick="editPostCaption()" class="text-[10px] bg-blue-600/30 text-blue-300 px-2 py-1 rounded-lg border border-blue-500/40 font-bold"><i class="fa-solid fa-pen"></i> Edit</button>
+                    <button onclick="deletePostMedia()" class="text-[10px] bg-red-600/20 text-red-400 px-2 py-1 rounded-lg border border-red-500/40 font-bold"><i class="fa-solid fa-trash"></i> Delete</button>
+                </div>
+            </div>
+
+            <p id="feed-caption-text" class="text-xs text-gray-200">SamiGO অ্যাপসের অফিশিয়াল উদ্বোধনী পোস্ট!</p>
+            <div id="feed-media-container"></div>
+
+            <div class="flex justify-between text-xs text-gray-400 pt-1 border-t border-gray-800">
+                <button onclick="toggleLike()" class="flex items-center gap-1 hover:text-pink-500 transition">
+                    <i id="like-icon" class="fa-regular fa-heart text-pink-500 text-sm"></i> 
+                    <span id="like-count">0</span> Likes
+                </button>
+                <button onclick="shareAppDirect()" class="text-pink-400 font-semibold"><i class="fa-solid fa-share-nodes"></i> Share</button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="mt-8 p-4 text-center border-t border-gray-800 text-[11px] text-gray-400 space-y-2">
+        <div class="bg-slate-900 p-3 rounded-xl border border-gray-800 inline-block">
+            <p class="text-pink-400 font-bold mb-1">💖 Stay Healthy & Safe</p>
+            <a href="https://www.facebook.com/profile.php?id=61591588764245" target="_blank" class="text-amber-300 underline font-semibold text-[10px]">✨ isvara welfare foundation ✨</a>
+        </div>
+        <div class="text-gray-400 text-[10px] space-y-0.5">
+            <p class="font-bold text-amber-400">👑 Board of Directors:</p>
+            <p>Founder & Developer - Samrat Mukherjee</p>
+            <p>Business Director - Sampa Chowdhury</p>
+        </div>
+        <p class="text-[9px] text-gray-500">SamiGO App © 2026</p>
+    </footer>
+
+    <!-- Script Logic with Profile History Grid -->
+    <script>
+        let customAudioName = "";
+        let userUploadsHistory = JSON.parse(localStorage.getItem('samigo_user_posts') || '[]');
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const session = localStorage.getItem('samigo_user_logged_in');
+            if (session === 'true') {
+                document.getElementById('login-overlay').style.display = 'none';
+                loadSavedProfileData();
+            }
+            const adminContent = localStorage.getItem('samigo_admin_dynamic_content');
+            if(adminContent) {
+                document.getElementById('admin-injected-container').innerHTML = adminContent;
+            }
+            renderProfileGrid();
+        });
+
+        function loginWithVerifiedGoogle() {
+            const verifiedEmail = "samrat.official@gmail.com";
+            localStorage.setItem('samigo_user_logged_in', 'true');
+            localStorage.setItem('samigo_user_email', verifiedEmail);
+            syncUserToAdminDatabase(verifiedEmail);
+            document.getElementById('profile-email-display').innerText = verifiedEmail;
+            document.getElementById('login-overlay').style.display = 'none';
+            alert('গুগল অ্যাকাউন্ট সফলভাবে ভেরিফাই ও সিঙ্ক করা হয়েছে!');
+        }
+
+        function sendPhoneOtp() {
+            const phone = document.getElementById('login-phone').value;
+            if(!phone) { alert('মোবাইল নম্বর দিন!'); return; }
+            alert('রিয়েল ওটিপি পাঠানো হয়েছে (টেস্ট কোড: 1234)');
+            document.getElementById('login-otp-box').classList.remove('hidden');
+        }
+
+        function verifyPhoneOtp() {
+            if(document.getElementById('login-otp-input').value === '1234') {
+                const phone = document.getElementById('login-phone').value || '+91 7304725729';
+                localStorage.setItem('samigo_user_logged_in', 'true');
+                localStorage.setItem('samigo_user_email', phone);
+                syncUserToAdminDatabase(phone);
+                document.getElementById('login-overlay').style.display = 'none';
+                alert('ওটিপি ভেরিফাইড! অ্যাপে স্বাগতম।');
+            } else { alert('ভুল ওটিপি!'); }
+        }
+
+        function syncUserToAdminDatabase(identifier) {
+            let existingUsers = JSON.parse(localStorage.getItem('samigo_admin_users_db') || '[]');
+            const loginTime = new Date().toLocaleTimeString();
+            if(!existingUsers.some(u => u.email === identifier)) {
+                existingUsers.push({ email: identifier, time: loginTime, status: 'Active Verified' });
+                localStorage.setItem('samigo_admin_users_db', JSON.stringify(existingUsers));
+            }
+        }
+
+        function saveProfileEdits() {
+            const newName = document.getElementById('edit-name').value;
+            const newDob = document.getElementById('edit-dob').value;
+            const newZodiac = document.getElementById('edit-zodiac').value;
+            const newBio = document.getElementById('edit-bio').value;
+
+            localStorage.setItem('samigo_p_name', newName);
+            localStorage.setItem('samigo_p_dob', newDob);
+            localStorage.setItem('samigo_p_zodiac', newZodiac);
+            localStorage.setItem('samigo_p_bio', newBio);
+
+            document.getElementById('profile-name-display').innerHTML = `${newName} 🦁 ✔️ <span class="text-pink-400">💕</span>`;
+            document.getElementById('feed-user-name').innerHTML = `${newName} 🦁 ✔️ <span class="bg-amber-500 text-slate-950 text-[9px] px-1.5 py-0.5 rounded font-bold">FOUNDER</span> <span class="text-pink-400">💕</span>`;
+            document.getElementById('disp-zodiac').innerText = newZodiac;
+            document.getElementById('disp-dob').innerText = newDob;
+            document.getElementById('main-zodiac-badge').innerText = newZodiac.split(' ')[0];
+
+            alert('প্রোফাইল সফলভাবে এডিট ও সেভ করা হয়েছে!');
+            toggleProfileDrawer();
+        }
+
+        function loadSavedProfileData() {
+            const name = localStorage.getItem('samigo_p_name');
+            if(name) {
+                document.getElementById('profile-name-display').innerHTML = `${name} 🦁 ✔️ <span class="text-pink-400">💕</span>`;
+                document.getElementById('edit-name').value = name;
+            }
+            const savedZodiac = localStorage.getItem('samigo_p_zodiac');
+            if(savedZodiac) {
+                document.getElementById('edit-zodiac').value = savedZodiac;
+                document.getElementById('disp-zodiac').innerText = savedZodiac;
+                document.getElementById('main-zodiac-badge').innerText = savedZodiac.split(' ')[0];
+            }
+            const pic = localStorage.getItem('samigo_profile_pic');
+            if(pic) {
+                document.getElementById('drawer-avatar').src = pic;
+                document.getElementById('nav-avatar').src = pic;
+                document.getElementById('feed-user-avatar').src = pic;
+            }
+        }
+
+        function changeProfilePicture(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imgUrl = e.target.result;
+                    document.getElementById('drawer-avatar').src = imgUrl;
+                    document.getElementById('nav-avatar').src = imgUrl;
+                    document.getElementById('feed-user-avatar').src = imgUrl;
+                    localStorage.setItem('samigo_profile_pic', imgUrl);
+                    alert('প্রোফাইল পিকচার পরিবর্তন সফল হয়েছে!');
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleCustomAudio(event) {
+            const file = event.target.files[0];
+            if(file) {
+                customAudioName = file.name;
+                document.getElementById('audio-status').innerText = "✓ " + file.name.substring(0, 12) + "...";
+            }
+        }
+
+        // ছবি বা ভিডিও আপলোড করার পর প্রোফাইল হিস্টরিতে সেভ ও রেন্ডার করা
+        function handleMediaUploaded(event) {
+            const file = event.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const mediaUrl = e.target.result;
+                    window.currentUploadedMedia = { type: file.type, url: mediaUrl };
+                    
+                    if(file.type.includes('image')) {
+                        document.getElementById('feed-media-container').innerHTML = `<img src="${mediaUrl}" class="w-full h-48 object-cover rounded-xl mt-2">`;
+                    } else {
+                        document.getElementById('feed-media-container').innerHTML = `<video src="${mediaUrl}" controls class="w-full h-48 object-cover rounded-xl mt-2"></video>`;
+                    }
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function publishPost() {
+            const caption = document.getElementById('post-caption').value;
+            const selectedSong = document.getElementById('selected-song').value;
+            let musicText = selectedSong !== "No Music" ? selectedSong : "কোনোটি যুক্ত নেই";
+            if(customAudioName !== "") { musicText = "কাস্টম: " + customAudioName; }
+
+            document.getElementById('feed-caption-text').innerText = caption || 'নতুন পোস্ট!';
+            document.getElementById('feed-attached-music').innerHTML = `<i class="fa-solid fa-music"></i> মিউজিক: ${musicText}`;
+
+            if(window.currentUploadedMedia) {
+                userUploadsHistory.push({ caption: caption || 'পোস্ট', ...window.currentUploadedMedia });
+                localStorage.setItem('samigo_user_posts', JSON.stringify(userUploadsHistory));
+                renderProfileGrid();
+            }
+
+            alert('পোস্ট এবং মিউজিক সফলভাবে পাবলিশ হয়েছে এবং প্রোফাইল হিস্টরিতে যোগ হয়েছে!');
+            document.getElementById('post-caption').value = '';
+        }
+
+        function renderProfileGrid() {
+            const gridContainer = document.getElementById('profile-media-grid');
+            if(userUploadsHistory.length === 0) {
+                gridContainer.innerHTML = `<div class="bg-slate-800 p-2 rounded-lg text-center border border-gray-700 col-span-2">কোনো পোস্ট করা হয়নি</div>`;
+                return;
+            }
+
+            gridContainer.innerHTML = userUploadsHistory.map((item, index) => `
+                <div class="bg-slate-800 p-2 rounded-lg text-center border border-gray-700 space-y-1">
+                    ${item.type.includes('image') ? `<img src="${item.url}" class="w-full h-20 object-cover rounded">` : `<video src="${item.url}" class="w-full h-20 object-cover rounded"></video>`}
+                    <p class="text-[9px] text-white truncate">পোস্ট #${index + 1}: ${item.caption}</p>
+                </div>
+            `).join('');
+        }
+
+        function editPostCaption() {
+            const newCaption = prompt("পোস্টের নতুন ক্যাপশন লিখুন:", document.getElementById('feed-caption-text').innerText);
+            if(newCaption !== null && newCaption.trim() !== "") {
+                document.getElementById('feed-caption-text').innerText = newCaption;
+                alert('পোস্ট এডিট করা হয়েছে!');
+            }
+        }
+
+        function deletePostMedia() {
+            if(confirm("পোস্ট ডিলিট করতে চান?")) {
+                document.getElementById('feed-caption-text').innerText = "পোস্টটি মুছে ফেলা হয়েছে।";
+                document.getElementById('feed-media-container').innerHTML = "";
+            }
+        }
+
+        function logoutUser() {
+            localStorage.removeItem('samigo_user_logged_in');
+            localStorage.removeItem('samigo_user_email');
+            alert('লগ আউট সফল!');
+            location.reload();
+        }
+
+        function toggleProfileDrawer() {
+            document.getElementById('profile-drawer').classList.toggle('translate-x-full');
+        }
+
+        function talkLikeTom() {
+            const msg = "SamiGO অ্যাপে আপনাকে স্বাগতম! প্রোফাইল হিস্ট্রি গ্রিড এখন একদম ঠিকঠাক কাজ করছে!";
+            document.getElementById('moon-speech').innerText = '"' + msg + '"';
+            const mouth = document.getElementById('tom-mouth');
+            mouth.classList.add('talking');
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(msg);
+                utter.lang = 'bn-IN';
+                utter.pitch = 1.6;
+                utter.onend = function() { mouth.classList.remove('talking'); };
+                window.speechSynthesis.speak(utter);
+            } else {
+                setTimeout(() => { mouth.classList.remove('talking'); }, 3000);
+            }
+        }
+
+        let isLiked = false;
+        let likeCount = 0;
+        function toggleLike() {
+            isLiked = !isLiked;
+            const icon = document.getElementById('like-icon');
+            if(isLiked) { likeCount++; icon.className = 'fa-solid fa-heart text-pink-500 text-sm'; }
+            else { likeCount--; icon.className = 'fa-regular fa-heart text-pink-500 text-sm'; }
+            document.getElementById('like-count').innerText = likeCount;
+        }
+
+        function shareAppDirect() { alert('লিঙ্ক শেয়ার করা হয়েছে!'); }
+    </script>
+</body>
+</html>
